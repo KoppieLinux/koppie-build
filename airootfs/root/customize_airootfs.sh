@@ -1,37 +1,173 @@
-#!/bin/bash
-# Koppie Linux - script yang otomatis dijalankan mkarchiso di akhir persiapan rootfs.
-set -e
+#!/usr/bin/env bash
+# Jalankan di chroot target SETELAH pacstrap (oleh mkarchiso).
+# Fungsi: batasi daftar bahasa yang ditawarkan Calamares + generate locale.
+set -euo pipefail
 
-# 1. PAKSA SEMUA WALLPAPER KDE (Next / Bawaan Plasma 6) menjadi Wallpaper Koppie Dark!
-#    KDE Plasma secara default memuat wallpaper /usr/share/wallpapers/Next/
-KP="/usr/share/wallpapers/Koppie/contents/Images_dark/5120x2880.png"
-if [ -f "$KP" ]; then
-    # Timpa semua file gambar Next (bawaan Plasma)
-    if [ -d /usr/share/wallpapers/Next ]; then
-        find /usr/share/wallpapers/Next -name "*.png" -o -name "*.jpg" | while read -r img; do
-            cp -f "$KP" "$img"
-        done
+# ------------------------------------------------------------------
+# 1) Daftar locale yang KITA izinkan (sesuai permintaan):
+#    - English US & UK  (URUTAN PERTAMA = bahasa utama)
+#    - Indonesia
+#    - Sirilik  -> Rusia
+#    - Hijaiyah -> Arab
+# ------------------------------------------------------------------
+KEEP_LOCALES=(
+    en_US.UTF-8
+    en_GB.UTF-8
+    id_ID.UTF-8
+    ru_RU.UTF-8
+    ar_SA.UTF-8
+)
+# Bahasa utama sistem
+DEFAULT_LOCALE="en_US.UTF-8"
+
+# ------------------------------------------------------------------
+# 2) Calamares baca locale dari (urutan prioritas):
+#      /usr/share/i18n/SUPPORTED  -> /etc/locale.gen -> locale -a
+#    Karena SUPPORTED punya glibc (501 entry, semua bahasa muncul),
+#    kita TIMPA isinya cuma dengan locale pilihan kita.
+# ------------------------------------------------------------------
+SUPPORTED=/usr/share/i18n/SUPPORTED
+if [[ -f ${SUPPORTED} ]]; then
+    tmp="$(mktemp)"
+    for loc in "${KEEP_LOCALES[@]}"; do
+        # cari baris aslinya (bisa "xx_YY.UTF-8 UTF-8" atau "xx_YY ISO-8859-1")
+        line="$(grep -m1 -E "^${loc}( |$)" "${SUPPORTED}" || true)"
+        if [[ -z ${line} ]]; then
+            # fallback: charset UTF-8
+            line="${loc} UTF-8"
+        fi
+        printf '%s\n' "${line}" >>"${tmp}"
+    done
+    cat "${tmp}" >"${SUPPORTED}"
+    rm -f "${tmp}"
+fi
+
+# ------------------------------------------------------------------
+# 3) /etc/locale.gen -> cuma locale pilihan, semua uncommented
+# ------------------------------------------------------------------
+{
+    for loc in "${KEEP_LOCALES[@]}"; do
+        printf '%s UTF-8\n' "${loc}"
+    done
+} >/etc/locale.gen
+
+# ------------------------------------------------------------------
+# 4) Generate archive locale-nya (biar live system & hasil install
+#    langsung punya locale tersebut, gak perlu locale-gen manual)
+# ------------------------------------------------------------------
+locale-gen || true
+
+# ------------------------------------------------------------------
+# 5) Default locale live system (bahasa utama = English US)
+# ------------------------------------------------------------------
+printf 'LANG=%s\n' "${DEFAULT_LOCALE}" >/etc/locale.conf
+
+# ==================================================================
+# 6) HEMAT UKURAN ISO
+#    Semua di bawah ini file bawaan package (bukan konfigurasi),
+#    jadi aman dihapus. Kalau user `pacman -Syu`, file balik lagi
+#    (cuma makan disk user, gak ngaruh ke ISO).
+# ==================================================================
+
+# 6a) Ikon: kdeglobals cuma pakai "Tela-black" -> buang 42 variant lain
+#     (~1.16 GB). Cursor cuma "Bibata-Modern-Classic" -> buang 11 lain (~297 MB).
+KEEP_TELA=(Tela-black Tela-black-dark Tela-black-light)
+for d in /usr/share/icons/Tela*; do
+    [[ -e ${d} ]] || continue
+    base="$(basename "${d}")"
+    keep=0
+    for k in "${KEEP_TELA[@]}"; do
+        [[ ${base} == "${k}" ]] && keep=1
+    done
+    [[ ${keep} -eq 0 ]] && rm -rf "${d}"
+done
+
+for d in /usr/share/icons/Bibata*; do
+    [[ -e ${d} ]] || continue
+    [[ "$(basename "${d}")" == "Bibata-Modern-Classic" ]] || rm -rf "${d}"
+done
+
+# 6b) Terjemahan aplikasi: cuma bahasa yang kita izinkan.
+#     locale.alias (file, bukan direktori) ikut kelewat -> otomatis aman.
+KEEP_LOCALE_DIRS=(en en_GB id ru ar)
+for d in /usr/share/locale/*/; do
+    [[ -d ${d} ]] || continue
+    base="$(basename "${d}")"
+    keep=0
+    for k in "${KEEP_LOCALE_DIRS[@]}"; do
+        [[ ${base} == "${k}" ]] && keep=1
+    done
+    [[ ${keep} -eq 0 ]] && rm -rf "${d}"
+done
+
+# 6c) Dokumentasi. /usr/share/licenses TIDAK disentuh (wajib buat rilis).
+#     Tapi 46 file lisensi yang nyasar di /usr/share/doc diselamatin dulu.
+if [[ -d /usr/share/doc ]]; then
+    _lictmp="$(mktemp -d)"
+    while IFS= read -r -d '' f; do
+        mkdir -p "${_lictmp}/$(dirname "${f}")"
+        cp -a "${f}" "${_lictmp}/${f}"
+    done < <(find /usr/share/doc -maxdepth 2 \
+        \( -iname 'COPYING*' -o -iname 'LICENSE*' -o -iname 'copyright*' \) \
+        -type f -print0 2>/dev/null)
+    rm -rf /usr/share/doc
+    if [[ -d ${_lictmp}/usr/share/doc ]]; then
+        mkdir -p /usr/share/doc
+        cp -a "${_lictmp}/usr/share/doc/." /usr/share/doc/
     fi
-    # Pastikan wallpaper default SDDM Breeze juga Koppie Dark
-    if [ -f /usr/share/sddm/themes/breeze/theme.conf ]; then
-        sed -i 's|^background=.*|background=/usr/share/wallpapers/Koppie/contents/Images_dark/5120x2880.png|' \
-            /usr/share/sddm/themes/breeze/theme.conf
-    fi
+    rm -rf "${_lictmp}"
 fi
 
-# 2. Pasang Tema Plymouth Spinner dari host
-PLY_SRC="/usr/share/koppie/overrides/plymouth-spinner"
-if [ -d "$PLY_SRC" ]; then
-    mkdir -p /usr/share/plymouth/themes/spinner
-    cp -af "$PLY_SRC"/* /usr/share/plymouth/themes/spinner/
-fi
-if [ -f /usr/share/koppie/overrides/plymouthd.conf ]; then
-    mkdir -p /etc/plymouth
-    cp -af /usr/share/koppie/overrides/plymouthd.conf /etc/plymouth/plymouthd.conf
-fi
-if command -v plymouth-set-default-theme >/dev/null 2>&1; then
-    plymouth-set-default-theme spinner || true
+# 6d) Info manuals + GIR (cuma dibutuhin waktu build, runtime gak baca)
+rm -rf /usr/share/info /usr/share/gir-1.0
+
+# ==================================================================
+# 7) SHORTCUT SYSTEM MONITOR = Ctrl+Shift+Esc (kayak Task Manager)
+#    Dua lapis biar awet:
+#      a) default di .desktop file (X-KDE-Shortcuts)
+#      b) nilai tersimpan di kglobalshortcutsrc (dibaca kglobalacceld)
+#    Kalau user nanti `pacman -Syu` dan (a) balik ke Meta+Esc,
+#    (b) tetap ngunci Ctrl+Shift+Esc.
+# ==================================================================
+_sysmon_desktop=/usr/share/applications/org.kde.plasma-systemmonitor.desktop
+if [[ -f ${_sysmon_desktop} ]]; then
+    sed -i 's|^X-KDE-Shortcuts=.*|X-KDE-Shortcuts=Ctrl+Shift+Esc|' "${_sysmon_desktop}"
 fi
 
-# 3. Pastikan db.lck bersih
-rm -f /var/lib/pacman/db.lck
+# ==================================================================
+# 8) PATCH paket calamares-config-koppie (1.0.0-3) PASCA-pacstrap.
+#    PKGBUILD paket ini gak ada di repo manapun (koppie-aur ilang,
+#    GitHub cuma simpen binari) -> gak bisa dibetulin di sumbernya,
+#    jadi kita timpa isinya di sini. Kenapa DI SINI dan bukan di
+#    airootfs/?  `_make_custom_airootfs` jalan SEBELUM `_make_packages`
+#    (mkarchiso baris 1861 vs 1862), jadi file airootfs ketimpa lagi
+#    sama pacman. Script ini jalan SETELAH pacstrap -> aman.
+#
+#    Isi patch (URL repo LAMA maularaihan-git udah 404 / repo dihapus):
+#    a) shellprocess.conf : buang command sed yang gak pernah match
+#                           pacman.conf sekarang DAN kalau match bakal
+#                           nulis URL mati -> landmine, buang aja.
+#    b) branding.desc     : 4 URL tombol (product/support/knownIssues/
+#                           releaseNotes) + path wallpaper yang gak ada.
+# ==================================================================
+
+# 8a) shellprocess.conf -> hapus BLOK "- command: ..." + "timeout:"-nya
+_sc=/etc/calamares/modules/shellprocess.conf
+if [[ -f ${_sc} ]] && grep -q 'maularaihan-git' "${_sc}"; then
+    awk 'BEGIN { skip = 0 }
+         /^    - command:.*maularaihan-git/ { skip = 1; next }
+         skip == 1 && /^      timeout:/    { skip = 0; next }
+         { print }' "${_sc}" >"${_sc}.tmp"
+    mv "${_sc}.tmp" "${_sc}"
+fi
+
+# 8b) branding.desc -> URL repo baru + wallpaper yang beneran ada
+_bd=/etc/calamares/branding/koppie/branding.desc
+if [[ -f ${_bd} ]]; then
+    sed -i \
+        -e 's|https://github.com/maularaihan-git/koppie-repo|https://github.com/KoppieLinux/koppie-repo|g' \
+        -e 's|^    productWallpaper:.*|    productWallpaper:  /usr/share/wallpapers/koppie/wallpaper.png|' \
+        "${_bd}"
+fi
+
+exit 0

@@ -28,21 +28,13 @@ fontWeight=400
 immutability=1
 plugin=org.kde.plasma.showdesktop
 
-[Containments][2][Applets][26]
-immutability=1
-plugin=org.kde.plasma.panelspacer
-
-[Containments][2][Applets][27]
-immutability=1
-plugin=org.kde.plasma.panelspacer
-
 [Containments][2][Applets][3]
 immutability=1
 plugin=org.kde.plasma.kickoff
 
 [Containments][2][Applets][3][Configuration]
 popupHeight=540
-popupWidth=655
+popupWidth=656
 
 [Containments][2][Applets][3][Configuration][ConfigDialog]
 DialogHeight=630
@@ -52,6 +44,14 @@ DialogWidth=810
 favoritesPortedToKAstats=true
 icon=/usr/share/pixmaps/koppie.png
 systemFavorites=suspend\\,hibernate\\,reboot\\,shutdown
+
+[Containments][2][Applets][31]
+immutability=1
+plugin=org.kde.plasma.panelspacer
+
+[Containments][2][Applets][31][Configuration][General]
+expanding=false
+length=200
 
 [Containments][2][Applets][5]
 immutability=1
@@ -114,10 +114,6 @@ plugin=org.kde.plasma.printmanager
 immutability=1
 plugin=org.kde.plasma.manage-inputmethod
 
-[Containments][2][Applets][7][Applets][19]
-immutability=1
-plugin=org.kde.plasma.cameraindicator
-
 [Containments][2][Applets][7][Applets][20]
 immutability=1
 plugin=org.kde.plasma.keyboardlayout
@@ -146,6 +142,14 @@ plugin=org.kde.plasma.bluetooth
 immutability=1
 plugin=org.kde.plasma.mediacontroller
 
+[Containments][2][Applets][7][Applets][32]
+immutability=1
+plugin=org.kde.plasma.trash
+
+[Containments][2][Applets][7][Applets][33]
+immutability=1
+plugin=org.kde.plasma.diskquota
+
 [Containments][2][Applets][7][Applets][8]
 immutability=1
 plugin=org.kde.plasma.vault
@@ -154,17 +158,22 @@ plugin=org.kde.plasma.vault
 immutability=1
 plugin=org.kde.kdeconnect
 
+[Containments][2][Applets][7][ConfigDialog]
+DialogHeight=630
+DialogWidth=810
+
 [Containments][2][Applets][7][General]
-extraItems=org.kde.plasma.clipboard,org.kde.plasma.networkmanagement,org.kde.plasma.battery,org.kde.plasma.keyboardindicator,org.kde.plasma.mediacontroller,org.kde.kscreen,org.kde.plasma.bluetooth,org.kde.plasma.volume,org.kde.plasma.weather,org.kde.plasma.devicenotifier,org.kde.plasma.printmanager,org.kde.plasma.manage-inputmethod,org.kde.plasma.brightness,org.kde.plasma.cameraindicator,org.kde.plasma.keyboardlayout,org.kde.plasma.notifications,org.kde.plasma.dwellclicker
-knownItems=org.kde.plasma.clipboard,org.kde.plasma.networkmanagement,org.kde.plasma.battery,org.kde.plasma.keyboardindicator,org.kde.plasma.mediacontroller,org.kde.kscreen,org.kde.plasma.bluetooth,org.kde.plasma.volume,org.kde.plasma.weather,org.kde.plasma.devicenotifier,org.kde.plasma.printmanager,org.kde.plasma.manage-inputmethod,org.kde.plasma.brightness,org.kde.plasma.cameraindicator,org.kde.plasma.keyboardlayout,org.kde.plasma.notifications,org.kde.plasma.dwellclicker
+extraItems=org.kde.plasma.clipboard,org.kde.plasma.networkmanagement,org.kde.plasma.battery,org.kde.plasma.keyboardindicator,org.kde.plasma.volume,org.kde.plasma.weather,org.kde.plasma.devicenotifier,org.kde.plasma.manage-inputmethod,org.kde.plasma.brightness,org.kde.plasma.keyboardlayout,org.kde.plasma.notifications,org.kde.plasma.dwellclicker,org.kde.kscreen,org.kde.plasma.mediacontroller,org.kde.plasma.trash,org.kde.plasma.diskquota
+hiddenItems=org.kde.kscreen,org.kde.plasma.mediacontroller,org.kde.plasma.trash,org.kde.plasma.diskquota
+knownItems=org.kde.plasma.clipboard,org.kde.plasma.networkmanagement,org.kde.plasma.battery,org.kde.plasma.keyboardindicator,org.kde.plasma.mediacontroller,org.kde.kscreen,org.kde.plasma.volume,org.kde.plasma.weather,org.kde.plasma.devicenotifier,org.kde.plasma.manage-inputmethod,org.kde.plasma.brightness,org.kde.plasma.cameraindicator,org.kde.plasma.keyboardlayout,org.kde.plasma.notifications,org.kde.plasma.dwellclicker
 
 [Containments][2][General]
-AppletOrder=3;27;5;26;6;7;22;23
+AppletOrder=3;5;31;6;7;22;23
 
-[Containments][29]
+[Containments][30]
 ItemGeometries-1280x800=
 ItemGeometriesHorizontal=
-activityId=e8611f8e-4241-415c-a620-067b992c0327
+activityId=3f9bd408-e31b-459c-92f0-070bbd4688fb
 formfactor=0
 immutability=1
 lastScreen=0
@@ -172,14 +181,14 @@ location=0
 plugin=org.kde.plasma.folder
 wallpaperplugin=org.kde.image
 
-[Containments][29][ConfigDialog]
+[Containments][30][ConfigDialog]
 DialogHeight=630
 DialogWidth=810
 
-[Containments][29][Wallpaper][org.kde.image][General]
-Image=file:///usr/share/wallpapers/Koppie/contents/Images_dark/5120x2880.png
+[Containments][30][Wallpaper][org.kde.image][General]
+Image=file:///usr/share/wallpapers/koppie/wallpaper.png
 SlidePaths=/usr/share/wallpapers/
 
 [ScreenMapping]
 itemsOnDisabledScreens=
-screenMapping=desktop:/koppie-doctor.desktop,0,e8611f8e-4241-415c-a620-067b992c0327
+screenMapping=desktop:/koppie-doctor.desktop,0,e8611f8e-4241-415c-a620-067b992c0327,desktop:/koppie-doctor.desktop,0,3f9bd408-e31b-459c-92f0-070bbd4688fb

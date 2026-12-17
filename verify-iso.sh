@@ -14,7 +14,7 @@ hdr()  { echo; echo "${CYN}=== $1 ===${RST}"; }
 
 ISO="${1:-}"
 if [ -z "$ISO" ]; then
-    ISO=$(ls -t out/*.iso 2>/dev/null | head -1)
+    ISO=$(ls -t out/*.iso "$HOME"/build/iso/*.iso 2>/dev/null | head -1)
 fi
 if [ -z "$ISO" ] || [ ! -f "$ISO" ]; then
     echo "${RED}ISO file not found. Usage: $0 <path.iso>${RST}"; exit 2
@@ -42,6 +42,8 @@ echo "  ISO path : $ISO"
 echo "  ISO size : $ISOSIZE bytes ($(numfmt --to=iec-i --suffix=B "$ISOSIZE" 2>/dev/null || echo "$((ISOSIZE/1024/1024)) MiB"))"
 if [ "$ISOSIZE" -lt 500000000 ]; then
     bad "ISO is under 500MB (likely incomplete build)"
+elif [ "$ISOSIZE" -gt 2147483648 ]; then
+    bad "ISO exceeds 2147483648 bytes - GITHUB RELEASES HARD LIMIT (2 GiB)"
 elif [ "$ISOSIZE" -gt 4500000000 ]; then
     warn "ISO exceeds 4.5GB (won't fit on standard 4GB media)"
 else

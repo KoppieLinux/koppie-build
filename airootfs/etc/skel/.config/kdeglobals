@@ -133,15 +133,18 @@ ForegroundPositive=1,162,153
 ForegroundVisited=0,188,212
 
 [General]
+ColorScheme=OrchisDark
 ColorSchemeHash=2dafdb8db7e259fce6399dae70f9cd60076faef2
+Name=OrchisDark
 
 [Icons]
-Theme=Papirus-Dark
+Theme=Tela-black
 
 [KDE]
 LookAndFeelPackage=com.github.vinceliuice.Orchis-dark
 contrast=4
 frameContrast=0.2
+widgetStyle=Breeze
 
 [KFileDialog Settings]
 Allow Expansion=false
@@ -167,10 +170,3 @@ activeForeground=223,223,223
 inactiveBackground=50,50,50
 inactiveBlend=50,50,50
 inactiveForeground=223,223,223,100
-
-[General]
-ColorScheme=OrchisDark
-Name=OrchisDark
-
-[KDE]
-widgetStyle=Breeze

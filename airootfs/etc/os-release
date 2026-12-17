@@ -1,5 +1,5 @@
 NAME="Koppie Linux"
-PRETTY_NAME="Koppie Linux"
+PRETTY_NAME="Arch Linux"
 ID=koppie
 ID_LIKE=arch
 BUILD_ID=rolling

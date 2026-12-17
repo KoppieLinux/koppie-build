@@ -1,43 +1,48 @@
-#!/bin/bash
-# Koppie Linux - build ISO anti-tidur (1 script sh)
-# Pakai: ./build.sh (jalanin dari ~/Projects/koppie-arch/)
-# Selama mkarchiso jalan: sleep/idle/lid-switch di-BLOKIR.
+#!/usr/bin/env bash
+set -euo pipefail
 
-set -e
-set -o pipefail
+# Resolve real user and home directory even if invoked with sudo
+REAL_USER="${SUDO_USER:-$USER}"
+REAL_HOME="$(getent passwd "$REAL_USER" | cut -d: -f6)"
 
-echo "=== [1/4] cek sudo ==="
-sudo -n true || { echo "ERROR: sudo minta password, grant dulu"; exit 1; }
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BUILD_DIR="$REAL_HOME/build"
+WORK_DIR="$BUILD_DIR/koppie-work"
+OUT_DIR="$BUILD_DIR/iso"
+LOG_DIR="$BUILD_DIR/logs"
+LOG_FILE="$LOG_DIR/build-$(date +%Y%m%d-%H%M%S).log"
 
-echo "=== [2/4] bersihkan sisa build, work, dan lock pacman ==="
-sudo rm -rf work/
-sudo rm -f build-*.log *.log
-if [ -f work/airootfs/var/lib/pacman/db.lck ]; then
-    sudo rm -f work/airootfs/var/lib/pacman/db.lck
+# Check if mkarchiso is installed
+if ! command -v mkarchiso &> /dev/null; then
+    echo "[ERROR] 'mkarchiso' is not installed. Install it with: sudo pacman -S archiso"
+    exit 1
 fi
 
-echo "=== [3/4] build ISO (hybrid UEFI + BIOS) ==="
-LOG="build-$(date +%Y%m%d-%H%M%S).log"
-echo "log lengkap: $LOG"
-
-rc=0
-sudo systemd-inhibit \
-    --what=shutdown:sleep:idle:handle-power-key:handle-suspend-key:handle-hibernate-key:handle-lid-switch \
-    --who="Koppie ISO Build" \
-    --why="mkarchiso jangan sampai ketiduran" \
-    --mode=block \
-    mkarchiso -v . 2>&1 | tee "$LOG" || rc=$?
-
-if [ "$rc" -ne 0 ]; then
-    echo "=== [X] BUILD GAGAL (mkarchiso exit=$rc) ==="
-    echo "     cek log: $LOG"
-    exit "$rc"
+# Escalate privileges automatically if not already root
+if [[ "$EUID" -ne 0 ]]; then
+    echo "==> Requesting root privileges..."
+    exec sudo "$0" "$@"
 fi
 
-echo "=== [4/4] SELESAI - inhibit lepas otomatis ==="
-LATEST_ISO=$(ls -t out/*.iso 2>/dev/null | head -1 || true)
-if [ -n "$LATEST_ISO" ] && [ -x ./verify-iso.sh ]; then
-    echo "=== menjalankan verify-iso.sh otomatis ==="
-    ./verify-iso.sh "$LATEST_ISO" || true
+echo "==> Cleaning up previous work directory..."
+if [[ -d "$WORK_DIR" ]]; then
+    rm -rf "$WORK_DIR"
 fi
-ls -lh out/ 2>/dev/null | grep -E "iso|sha" || echo "(cek folder out/)"
+
+echo "==> Preparing build directories..."
+mkdir -p "$OUT_DIR" "$LOG_DIR"
+
+echo "==> Starting koppielinux ISO build..."
+echo "    Profile : $SCRIPT_DIR"
+echo "    Output  : $OUT_DIR"
+echo "    Log     : $LOG_FILE"
+
+mkarchiso -v \
+    -w "$WORK_DIR" \
+    -o "$OUT_DIR" \
+    "$SCRIPT_DIR" 2>&1 | tee "$LOG_FILE"
+
+# Fix output ownership back to the regular user
+chown -R "$REAL_USER":"$REAL_USER" "$OUT_DIR" "$LOG_DIR"
+
+echo "==> Build complete! ISO saved to: $OUT_DIR"

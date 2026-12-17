@@ -1,6 +1,7 @@
-# Artefak build (jangan di-commit - lihat BUILD.md)
+# Artefak build (jangan di-commit - lihat README.md)
 out/
 work/
 build-*.log
 *.log
+*.iso
 koppie-repo/
