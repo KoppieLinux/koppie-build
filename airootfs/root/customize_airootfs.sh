@@ -121,6 +121,29 @@ fi
 # 6d) Info manuals + GIR (cuma dibutuhin waktu build, runtime gak baca)
 rm -rf /usr/share/info /usr/share/gir-1.0
 
+# 6e) Kernel build tree (linux-lts-headers): buang artefak yang GAK
+#     dipakai DKMS / modul external:
+#       - vmlinux  (ELF debug, 78 MB raw / ~15 MB terkompres)
+#       - rust/    (.rmeta hasil build, 124 MB raw / ~25 MB terkompres)
+#     TES TERBUKTI (2026-12-17): build modul external (hello.ko) jalan
+#     normal TANPA keduanya, selama .config, Module.symvers, scripts/,
+#     include/ tetap utuh -> koppie-driver-manager aman.
+#     Kalau suatu saat butuh lagi: pacman -S linux-lts-headers
+for _kd in /usr/lib/modules/*/build; do
+    [[ -d ${_kd} ]] || continue
+    rm -rf "${_kd}/vmlinux" "${_kd}/rust"
+done
+unset _kd
+
+# 6f) Halaman man (~119 MB raw / ~44 MB terkompres).
+#     man-db tetap kepasang, cuma isinya yang dikosongin -> `man ls`
+#     bilang "No manual entry". Kalau butuh: pacman -S man-pages
+rm -rf /usr/share/man
+
+# 6g) Bantuan offline LibreOffice (~63 MB raw / ~5 MB terkompres).
+#     Menu Help di LO tetap ada (arahin ke help online).
+rm -rf /usr/lib/libreoffice/help
+
 # ==================================================================
 # 7) SHORTCUT SYSTEM MONITOR = Ctrl+Shift+Esc (kayak Task Manager)
 #    Dua lapis biar awet:
