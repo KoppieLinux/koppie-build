@@ -46,7 +46,7 @@ var layout = {
                     "ToolBoxButtonY": "62"
                 },
                 "/Wallpaper/org.kde.image/General": {
-                    "Image": "file:///usr/share/wallpapers/Koppie/contents/Images_dark/5120x2880.png",
+                    "Image": "file:///usr/share/wallpapers/koppie/wallpaper.png",
                     "SlidePaths": "/usr/share/wallpapers"
                 }
             },
