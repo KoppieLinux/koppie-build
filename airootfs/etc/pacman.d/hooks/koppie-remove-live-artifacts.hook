@@ -29,4 +29,4 @@ When = PostTransaction
 Depends = sh
 Depends = coreutils
 Depends = shadow
-Exec = /bin/sh -c "rm -f /etc/polkit-1/rules.d/49-koppie-calamares.rules /etc/sudoers.d/live /etc/systemd/system/getty@tty2.service.d/autologin.conf /etc/systemd/system/multi-user.target.wants/koppie-live-user.service /etc/systemd/system/koppie-live-user.service /usr/local/bin/koppie-live-user-setup /etc/systemd/system/pacman-db-unlock.service /usr/local/bin/pacman-unlock && /usr/bin/passwd -l root"
+Exec = /bin/sh -c "rm -f /etc/polkit-1/rules.d/49-koppie-calamares.rules /usr/share/polkit-1/actions/koppie-calamares.policy /usr/local/bin/koppie-calamares /etc/sudoers.d/live /etc/systemd/system/getty@tty2.service.d/autologin.conf /etc/systemd/system/multi-user.target.wants/koppie-live-user.service /etc/systemd/system/koppie-live-user.service /usr/local/bin/koppie-live-user-setup /etc/systemd/system/pacman-db-unlock.service /usr/local/bin/pacman-unlock && /usr/bin/passwd -l root"

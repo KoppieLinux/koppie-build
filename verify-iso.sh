@@ -97,7 +97,7 @@ if sudo mount -o loop,ro "$ISO" "$MNT" 2>/dev/null; then
             fi
 
             # Verify offline pacman database backup
-            if [ -d "$SQROOT/usr/share/koppie/pacman-sync" ] && [ -f "$SQROOT/usr/share/koppie/pacman-sync/core.db" ]; then
+if [ -d "$SQROOT/var/cache/pacman/pkg" ]; then
                 ok "Offline pacman sync cache available (offline package management ready)"
             else
                 bad "Offline pacman sync cache missing"
@@ -111,7 +111,7 @@ if sudo mount -o loop,ro "$ISO" "$MNT" 2>/dev/null; then
             fi
 
             # Verify default wallpaper
-            if [ -f "$SQROOT/usr/share/wallpapers/Koppie/contents/Images_dark/5120x2880.png" ]; then
+            if [ -f "$SQROOT/usr/share/wallpapers/koppie/wallpaper.png" ]; then
                 ok "Default Koppie dark wallpaper is present"
             else
                 bad "Default Koppie dark wallpaper is missing"

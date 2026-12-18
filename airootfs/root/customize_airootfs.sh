@@ -193,4 +193,22 @@ if [[ -f ${_bd} ]]; then
         "${_bd}"
 fi
 
+# ==================================================================
+# 9) SDDM (layar login) -> background wallpaper Koppie.
+#    Tema breeze bawaan paket plasma-desktop default-nya nunjuk:
+#      background=/usr/share/wallpapers/Next/contents/images/5120x2880.png
+#    yang GAK ADA di ISO -> Main.qml tetap `type=image` tapi source-nya
+#    gagal load -> layar login jatuh ke color=#1d99f3 (biru polos).
+#    theme.conf milik plasma-desktop -> patch PASCA-pacstrap (sama
+#    kayak section 8, biar gak ketimpa pacman). Idempoten: seluruh
+#    baris `background=` ditimpa, jalan berulang aman.
+#    QML-nya: sceneBackgroundImage: config.background, fillMode
+#    PreserveAspectCrop -> wallpaper 1920x1080 nge-fill layar login.
+# ==================================================================
+_breeze=/usr/share/sddm/themes/breeze/theme.conf
+if [[ -f ${_breeze} ]]; then
+    sed -i 's|^background=.*|background=/usr/share/wallpapers/koppie/wallpaper.png|' "${_breeze}"
+fi
+unset _breeze
+
 exit 0

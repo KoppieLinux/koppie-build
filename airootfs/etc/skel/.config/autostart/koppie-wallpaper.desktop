@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Koppie Wallpaper
+Comment=Pastikan wallpaper Koppie terpasang di desktop
+Exec=sh -c "sleep 8; plasma-apply-wallpaperimage /usr/share/wallpapers/koppie/wallpaper.png"
+NoDisplay=true
+X-KDE-autostart-phase=4
