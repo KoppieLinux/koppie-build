@@ -2,6 +2,6 @@
 Type=Application
 Name=Koppie Wallpaper
 Comment=Pastikan wallpaper Koppie terpasang di desktop
-Exec=sh -c "sleep 8; plasma-apply-wallpaperimage /usr/share/wallpapers/koppie/wallpaper.png"
+Exec=sh -c "for i in 1 2 3 4 5 6; do sleep 5; plasma-apply-wallpaperimage /usr/share/wallpapers/koppie/wallpaper.png && break; done"
 NoDisplay=true
-X-KDE-autostart-phase=4
+X-KDE-autostart-phase=2
