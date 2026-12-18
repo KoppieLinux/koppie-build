@@ -2,7 +2,7 @@
 floating=1
 floatingApplets=1
 panelLengthMode=1
-panelVisibility=2
+panelVisibility=1
 shell=org.kde.plasma.desktop
 
 [PlasmaViews][Panel 2][Defaults]
