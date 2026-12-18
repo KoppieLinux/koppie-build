@@ -126,6 +126,70 @@ if [ -d "$SQROOT/var/cache/pacman/pkg" ]; then
                 fi
             fi
 
+            # --- Koppie live-session fixes ---
+            if [ -x "$SQROOT/usr/local/bin/koppie-calamares" ]; then
+                ok "Calamares Wayland wrapper present and executable"
+            else
+                bad "koppie-calamares wrapper missing or NOT executable (pkexec cannot launch it)"
+            fi
+
+            if [ -f "$SQROOT/usr/share/polkit-1/actions/koppie-calamares.policy" ]; then
+                ok "Calamares polkit policy present (passwordless launch in live)"
+            else
+                bad "koppie-calamares polkit policy missing"
+            fi
+
+            if [ -f "$SQROOT/usr/share/aurorae/themes/Orchis-dark/Orchis-darkrc" ]; then
+                ok "Aurorae Orchis-dark decoration theme present"
+            else
+                bad "Aurorae Orchis-dark theme missing (titlebar buttons will break)"
+            fi
+
+            if [ -f "$SQROOT/usr/lib/qt6/plugins/plasma/applets/org.kde.plasma.weather.so" ]; then
+                ok "Weather applet plugin (kdeplasma-addons) present"
+            else
+                bad "Weather applet plugin missing (kdeplasma-addons not installed)"
+            fi
+
+            if [ -f "$SQROOT/usr/share/plasma/desktoptheme/Orchis-dark/metadata.desktop" ]; then
+                ok "Plasma desktop theme Orchis-dark present (translucent panel)"
+            else
+                bad "Plasma desktop theme Orchis-dark missing"
+            fi
+
+            if grep -q 'activityId=3f9bd408' "$SQROOT/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null; then
+                bad "Stale activityId in skel appletsrc (wallpaper falls back to KDE default)"
+            else
+                ok "Skel appletsrc free of stale activityId (wallpaper fix intact)"
+            fi
+
+            # archiso copies airootfs with --no-preserve=mode, so EVERY executable
+            # in the profile must be listed in profiledef.sh file_permissions.
+            if [ -f "$PROFILE" ]; then
+                perm_bad=0; perm_total=0
+                while IFS= read -r entry; do
+                    fp=$(sed -n 's/.*\["\([^"]*\)"\].*/\1/p' <<<"$entry")
+                    fm=$(sed -n 's/.*:\([0-7][0-7]*\)"[[:space:]]*$/\1/p' <<<"$entry")
+                    [ -n "$fp" ] && [ -n "$fm" ] || continue
+                    perm_total=$((perm_total+1))
+                    # sudo needed: some paths (e.g. /root, 0750) are not
+                    # traversable by the unprivileged user running this script
+                    if ! sudo test -e "$SQROOT$fp" 2>/dev/null; then
+                        bad "file_permissions path missing in image: $fp"
+                        perm_bad=$((perm_bad+1))
+                    else
+                        am=$(sudo stat -c %a "$SQROOT$fp" 2>/dev/null)
+                        if [ "$am" != "$fm" ]; then
+                            bad "mode mismatch: $fp is $am, profiledef wants $fm"
+                            perm_bad=$((perm_bad+1))
+                        fi
+                    fi
+                done < <(grep -E '^[[:space:]]*\["/' "$PROFILE")
+                if [ "$perm_bad" -eq 0 ] && [ "$perm_total" -gt 0 ]; then
+                    ok "All $perm_total file_permissions entries honored in image"
+                fi
+            fi
+
             sudo umount "$SQROOT" 2>/dev/null
             rmdir "$SQROOT" 2>/dev/null
             SQROOT=""

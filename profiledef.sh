@@ -27,7 +27,9 @@ file_permissions=(
   # File baru Koppie (archiso copy pakai --no-preserve=mode, jadi HARUS
   # didefinisikan di sini kalau mau mode-nya bener)
   ["/etc/skel/Desktop/calamares.desktop"]="0:0:755"
+  ["/etc/skel/.config/autostart/koppie-wallpaper.desktop"]="0:0:755"
   ["/etc/sudoers.d/live"]="0:0:440"
+  ["/usr/local/bin/koppie-calamares"]="0:0:755"
   ["/usr/local/bin/koppie-live-user-setup"]="0:0:755"
   ["/usr/local/bin/pacman-unlock"]="0:0:755"
 )
