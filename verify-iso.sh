@@ -151,6 +151,35 @@ if [ -d "$SQROOT/var/cache/pacman/pkg" ]; then
                 bad "Weather applet plugin missing (kdeplasma-addons not installed)"
             fi
 
+            # calamares dibangun lawan kpmcore lama (NEEDED libkpmcore.so.13),
+            # repo kini kirim kpmcore 26.x (libkpmcore.so.14) — symlink penyeimbang
+            # wajib ada, kalau tidak: "error while loading shared libraries".
+            kpm_link=$(sudo readlink "$SQROOT/usr/lib/libkpmcore.so.13" 2>/dev/null)
+            if sudo test -L "$SQROOT/usr/lib/libkpmcore.so.13" && \
+               [ -n "$kpm_link" ] && sudo test -e "$SQROOT/usr/lib/$kpm_link"; then
+                ok "libkpmcore.so.13 compat symlink present and resolves"
+            else
+                bad "libkpmcore.so.13 symlink missing/broken (calamares will fail to start)"
+            fi
+
+            # Audit: semua NEEDED dari biner & lib utama calamares harus ada di image
+            # (tangkap kelas bug yang sama: paket ke-build lawan dep versi lama).
+            cal_neede_bad=0
+            for elf in "$SQROOT/usr/bin/calamares" "$SQROOT"/usr/lib/libcalamares.so.3.4 "$SQROOT"/usr/lib/libcalamaresui.so.3.4; do
+                [ -e "$elf" ] || continue
+                while IFS= read -r dep; do
+                    if ! sudo test -e "$SQROOT/usr/lib/$dep" && \
+                       ! sudo test -e "$SQROOT/usr/lib64/$dep" && \
+                       ! sudo test -e "$SQROOT/lib/$dep"; then
+                        bad "Missing shared lib '$dep' needed by ${elf##*/}"
+                        cal_neede_bad=$((cal_neede_bad+1))
+                    fi
+                done < <(readelf -d "$elf" 2>/dev/null | sed -n 's/.*NEEDED.*\[\(.*\)\]/\1/p')
+            done
+            if [ "$cal_neede_bad" -eq 0 ]; then
+                ok "All calamares shared-library deps resolve in image"
+            fi
+
             if [ -f "$SQROOT/usr/share/plasma/desktoptheme/Orchis-dark/metadata.desktop" ]; then
                 ok "Plasma desktop theme Orchis-dark present (translucent panel)"
             else
