@@ -167,15 +167,26 @@ if [ -d "$SQROOT/var/cache/pacman/pkg" ]; then
                 bad "Weather applet plugin missing (kdeplasma-addons not installed)"
             fi
 
-            # calamares dibangun lawan kpmcore lama (NEEDED libkpmcore.so.13),
-            # repo kini kirim kpmcore 26.x (libkpmcore.so.14) — symlink penyeimbang
-            # wajib ada, kalau tidak: "error while loading shared libraries".
-            kpm_link=$(sudo readlink "$SQROOT/usr/lib/libkpmcore.so.13" 2>/dev/null)
-            if sudo test -L "$SQROOT/usr/lib/libkpmcore.so.13" && \
-               [ -n "$kpm_link" ] && sudo test -e "$SQROOT/usr/lib/$kpm_link"; then
-                ok "libkpmcore.so.13 compat symlink present and resolves"
+            # calamares WAJIB di-link lawan kpmcore yang dikirim image.
+            # Dulu ada symlink palsu libkpmcore.so.13 -> .14 buat menjembatani
+            # SONAME yang naik (13 -> 14). Itu memaksa binary lama jalan lawan
+            # ABI baru -> segfault di dalam libkpmcore waktu halaman partisi
+            # disiapkan (dmesg: "segfault at 1 ... libkpmcore.so.26.12.0",
+            # exit 139). calamares 3.4.2-3 kini NEEDED .14, jadi symlink itu
+            # harus TIDAK ADA.
+            if sudo test -L "$SQROOT/usr/lib/libkpmcore.so.13" || \
+               sudo test -e "$SQROOT/usr/lib/libkpmcore.so.13"; then
+                bad "stale libkpmcore.so.13 compat symlink present (ABI mismatch -> segfault)"
             else
-                bad "libkpmcore.so.13 symlink missing/broken (calamares will fail to start)"
+                ok "no stale libkpmcore.so.13 compat symlink"
+            fi
+
+            kpm_needed=$(readelf -d "$SQROOT/usr/lib/libcalamares.so.3.4" 2>/dev/null \
+                | sed -n 's/.*NEEDED.*\[\(libkpmcore[^]]*\)\]/\1/p')
+            if [ "$kpm_needed" = "libkpmcore.so.14" ]; then
+                ok "libcalamares NEEDED $kpm_needed (matches shipped kpmcore)"
+            else
+                bad "libcalamares NEEDED '${kpm_needed:-none}' != libkpmcore.so.14 (ABI mismatch)"
             fi
 
             # Audit: semua NEEDED dari biner & lib utama calamares harus ada di image
