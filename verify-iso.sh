@@ -126,6 +126,22 @@ if [ -d "$SQROOT/var/cache/pacman/pkg" ]; then
                 fi
             fi
 
+            # Koppie rolling release: branding Calamares TIDAK boleh bawa angka
+            # versi palsu. Sumbernya branding.desc -- kalau "1.0" balikan, teks
+            # welcome ("Welcome to ... Koppie Linux 1.0") dan ringkasan install
+            # ("installing Koppie 1.0") langsung kelihatan oleh user.
+            BRAND="$SQROOT/etc/calamares/branding/koppie/branding.desc"
+            if sudo test -f "$BRAND"; then
+                if sudo grep -qE '^[[:space:]]*versionedName:[[:space:]]+Koppie Linux[[:space:]]*$' "$BRAND" && \
+                   ! sudo grep -qE '^[[:space:]]*(version|shortVersion|versionedName|shortVersionedName):.*[0-9]+\.[0-9]+' "$BRAND"; then
+                    ok "Calamares branding is versionless (rolling release, no fake '1.0')"
+                else
+                    bad "Calamares branding still ships a version number - welcome page will say 'Koppie Linux 1.0'"
+                fi
+            else
+                bad "Calamares branding.desc missing"
+            fi
+
             # --- Koppie live-session fixes ---
             if [ -x "$SQROOT/usr/local/bin/koppie-calamares" ]; then
                 ok "Calamares Wayland wrapper present and executable"
